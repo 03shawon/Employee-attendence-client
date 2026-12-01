@@ -214,6 +214,23 @@ const getStatusLabel = (log) => {
 
 const csvCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
 
+const getCurrentMonth = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+};
+
+const downloadCsv = (headers, rows, filename) => {
+  const content = `\uFEFF${[headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\n')}`;
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
 const formatTime = (timeValue) => {
   if (!timeValue || timeValue === '-') return '-';
   const date = new Date(timeValue);
@@ -237,6 +254,9 @@ export default function AttendancePage() {
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
   const [isFieldWorkModalOpen, setIsFieldWorkModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth);
+  const [monthlyReportLoading, setMonthlyReportLoading] = useState('');
+  const [monthlyReportMessage, setMonthlyReportMessage] = useState({ type: '', text: '' });
 
   useEffect(() => {
     const fetchAttendanceLogs = async () => {
@@ -273,6 +293,174 @@ export default function AttendancePage() {
     log.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     log.employeeId?.toLowerCase().includes(searchQuery.toLowerCase())
   ).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+  const downloadMonthlyReport = async (reportType) => {
+    if (!selectedMonth) return;
+
+    setMonthlyReportLoading(reportType);
+    setMonthlyReportMessage({ type: '', text: '' });
+
+    try {
+      const [logsResponse, employeesResponse] = await Promise.all([
+        fetch(`${API_BASE_URL}/attendance/logs`),
+        fetch(`${API_BASE_URL}/employees`),
+      ]);
+      if (!logsResponse.ok) {
+        throw new Error(`Failed to load attendance records (HTTP ${logsResponse.status}).`);
+      }
+      if (!employeesResponse.ok) {
+        throw new Error(`Failed to load employees (HTTP ${employeesResponse.status}).`);
+      }
+
+      const allLogs = await logsResponse.json();
+      if (!Array.isArray(allLogs)) {
+        throw new Error('The attendance records response is invalid.');
+      }
+
+      const employeeData = await employeesResponse.json();
+      const employees = Array.isArray(employeeData) ? employeeData : employeeData.employees;
+      if (!Array.isArray(employees)) {
+        throw new Error('The employees response is invalid.');
+      }
+
+      const monthPrefix = `${selectedMonth}-`;
+      const monthLogs = allLogs.filter((log) => String(log.date || '').startsWith(monthPrefix));
+      if (reportType === 'late' || reportType === 'leave') {
+        const isLateReport = reportType === 'late';
+        const eventLogs = monthLogs.filter((log) =>
+          isLateReport ? getDisplayStatus(log) === 'Late' : getDisplayStatus(log) === 'On Leave'
+        );
+        const employeesById = new Map(
+          employees.filter((employee) => employee.employeeId).map((employee) => [employee.employeeId, employee])
+        );
+
+        eventLogs.forEach((log) => {
+          if (log.employeeId && !employeesById.has(log.employeeId)) {
+            employeesById.set(log.employeeId, log);
+          }
+        });
+
+        const logsByEmployee = new Map();
+        eventLogs.forEach((log) => {
+          if (!log.employeeId) return;
+          const employeeLogs = logsByEmployee.get(log.employeeId) || [];
+          employeeLogs.push(log);
+          logsByEmployee.set(log.employeeId, employeeLogs);
+        });
+
+        const employeeRows = [...employeesById.values()]
+          .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
+          .map((employee) => {
+            const employeeLogs = (logsByEmployee.get(employee.employeeId) || [])
+              .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+            const details = isLateReport
+              ? employeeLogs.map((log) => `${log.date} ${formatTime(log.checkIn)}`).join('; ')
+              : employeeLogs.map((log) => `${log.date} (${log.leaveType || 'Leave'})`).join('; ');
+
+            return [
+              employee.employeeId,
+              employee.name,
+              employee.department || '-',
+              employee.designation || '-',
+              employeeLogs.length,
+              details,
+            ];
+          });
+
+        if (employeeRows.length === 0) {
+          setMonthlyReportMessage({
+            type: 'error',
+            text: `No employees found for the ${selectedMonth} report; no file was downloaded.`,
+          });
+          return;
+        }
+
+        const headers = isLateReport
+          ? ['Employee ID', 'Name', 'Department', 'Designation', 'Late Count', 'Late Dates and Check-in Times']
+          : ['Employee ID', 'Name', 'Department', 'Designation', 'Leave Count', 'Leave Dates and Types'];
+        downloadCsv(headers, employeeRows, `Monthly_${reportType}_Report_${selectedMonth}.csv`);
+        setMonthlyReportMessage({
+          type: 'success',
+          text: `${employeeRows.length} employees included; ${eventLogs.length} ${reportType} records.`,
+        });
+        return;
+      }
+
+      const settingsResponse = await fetch(`${API_BASE_URL}/settings`);
+      if (!settingsResponse.ok) {
+        throw new Error(`Failed to load attendance settings (HTTP ${settingsResponse.status}).`);
+      }
+
+      const settings = await settingsResponse.json();
+      const weeklyOff = Array.isArray(settings.weeklyOff) ? settings.weeklyOff : ['Friday', 'Saturday'];
+      const attendanceByDay = new Set(
+        monthLogs
+          .filter((log) => log.employeeId && log.date)
+          .map((log) => `${log.employeeId}|${log.date}`)
+      );
+      const [year, month] = selectedMonth.split('-').map(Number);
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+      const reportLogs = monthLogs.filter((log) => getDisplayStatus(log) === 'Absent');
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const date = `${selectedMonth}-${String(day).padStart(2, '0')}`;
+        if (date >= today) continue;
+
+        const weekday = new Date(year, month - 1, day, 12).toLocaleDateString('en-US', { weekday: 'long' });
+        if (weeklyOff.includes(weekday)) continue;
+
+        employees.forEach((employee) => {
+          if (!employee.employeeId || attendanceByDay.has(`${employee.employeeId}|${date}`)) return;
+          reportLogs.push({
+            date,
+            employeeId: employee.employeeId,
+            name: employee.name,
+            department: employee.department,
+            designation: employee.designation,
+            status: 'Absent',
+          });
+        });
+      }
+
+      if (reportLogs.length === 0) {
+        setMonthlyReportMessage({
+          type: 'error',
+          text: `No ${reportType} records found for ${selectedMonth}; no file was downloaded.`,
+        });
+        return;
+      }
+
+      reportLogs.sort((a, b) =>
+        String(b.date || '').localeCompare(String(a.date || '')) ||
+        String(a.name || '').localeCompare(String(b.name || ''))
+      );
+      const headers = ['Date', 'Employee ID', 'Name', 'Department', 'Designation', 'Check In', 'Check Out', 'Leave Type', 'Status'];
+      const rows = reportLogs.map((log) => [
+        log.date,
+        log.employeeId,
+        log.name,
+        log.department || '-',
+        log.designation || '-',
+        formatTime(log.checkIn),
+        formatTime(log.checkOut),
+        log.leaveType || '',
+        getDisplayStatus(log),
+      ]);
+
+      downloadCsv(headers, rows, `Monthly_${reportType}_Report_${selectedMonth}.csv`);
+      setMonthlyReportMessage({ type: 'success', text: `${reportLogs.length} records downloaded.` });
+    } catch (error) {
+      console.error(`Error downloading monthly ${reportType} report:`, error);
+      setMonthlyReportMessage({
+        type: 'error',
+        text: error.message || 'Could not download the report. Please try again.',
+      });
+    } finally {
+      setMonthlyReportLoading('');
+    }
+  };
 
   // CSV Export Function
   const exportToCSV = () => {
@@ -377,6 +565,51 @@ export default function AttendancePage() {
             📥 Export CSV
           </button>
         </div>
+      </div>
+
+      <div className="rounded-xl border border-[#27272a] bg-[#121215] p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Monthly Reports</h2>
+            <p className="mt-1 text-[11px] text-zinc-400">
+              Late and leave reports list each employee with totals and dates. Absences are inferred through yesterday; public holidays are not excluded.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="month"
+              aria-label="Select report month"
+              value={selectedMonth}
+              onChange={(event) => setSelectedMonth(event.target.value)}
+              className="bg-[#1a1a1e] border border-[#27272a] text-xs text-white px-3 py-2 rounded-xl focus:outline-none"
+            />
+            {[
+              { type: 'late', label: 'Download Employee-wise Late Report' },
+              { type: 'absent', label: 'Download Absent Report' },
+              { type: 'leave', label: 'Download Employee-wise Leave Report' },
+            ].map(({ type, label }) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => downloadMonthlyReport(type)}
+                disabled={Boolean(monthlyReportLoading) || !selectedMonth}
+                className="text-xs font-semibold bg-[#1a1a1e] hover:bg-[#27272a] border border-[#27272a] text-zinc-200 px-3 py-2 rounded-xl transition-all disabled:opacity-50"
+              >
+                {monthlyReportLoading === type ? 'Preparing...' : label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {monthlyReportMessage.text && (
+          <p
+            role="status"
+            className={`text-xs ${
+              monthlyReportMessage.type === 'success' ? 'text-emerald-400' : 'text-red-400'
+            }`}
+          >
+            {monthlyReportMessage.text}
+          </p>
+        )}
       </div>
 
       <div className="bg-[#121215] border border-[#1e1e22] rounded-xl overflow-hidden shadow-xl">
