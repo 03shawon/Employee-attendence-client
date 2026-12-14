@@ -63,6 +63,38 @@ export default function Sidebar() {
                   Content Tracker
                 </a>
                 <a
+                  href="https://drive.google.com/drive/folders/1SmPwBit7dYb57PWlxJlVu--oCy08P2dC?usp=drive_link"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-[#18181b] hover:text-white"
+                >
+                  Potencial Leads From Competitor
+                </a>
+                <a
+                  href="https://docs.google.com/spreadsheets/d/1OCebruE4yq1PJnJf6Nirk1ZSFVgz7Lkn/edit?usp=sharing&ouid=117543547447668678687&rtpof=true&sd=true"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-[#18181b] hover:text-white"
+                >
+                  Real Estate Leads
+                </a>
+                <a
+                  href="https://docs.google.com/spreadsheets/d/1GQSQW2-jKe7nSQ9dZGXivCPE_vbAVL5T/edit?usp=sharing&ouid=117543547447668678687&rtpof=true&sd=true"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-[#18181b] hover:text-white"
+                >
+                  Furniture Leads
+                </a>
+                <a
+                  href="https://docs.google.com/spreadsheets/d/1c4LyRrlKdlYYixUVaBfCVe-slOxJ43GN/edit?usp=sharing&ouid=117543547447668678687&rtpof=true&sd=true"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-[#18181b] hover:text-white"
+                >
+                  Electronics Leads
+                </a>
+                <a
                   href="https://docs.google.com/spreadsheets/d/1VIFDj7O1b_5gCLr9pHd7Si_-cdsilc93jYeiAXTw1T0/edit?gid=2001#gid=2001"
                   target="_blank"
                   rel="noopener noreferrer"
