@@ -8,6 +8,25 @@ import HomeOfficeModal from '@/components/admin/HomeOfficeModal';
 import FieldWorkDetails from '@/components/admin/FieldWorkDetails';
 import StatusBadge from '@/components/admin/StatusBadge';
 
+const getCheckInMinutes = (value) => {
+  const timeValue = String(value || '').trim();
+  const timeMatch = timeValue.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+
+  if (timeMatch) {
+    let hours = Number(timeMatch[1]);
+    const minutes = Number(timeMatch[2]);
+
+    if (timeMatch[3]) {
+      hours = (hours % 12) + (timeMatch[3].toUpperCase() === 'PM' ? 12 : 0);
+    }
+
+    return hours * 60 + minutes;
+  }
+
+  const timestamp = Date.parse(timeValue);
+  return Number.isNaN(timestamp) ? Infinity : new Date(timestamp).getHours() * 60 + new Date(timestamp).getMinutes();
+};
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
     totalEmployees: 0,
@@ -42,6 +61,10 @@ export default function AdminDashboard() {
     const interval = setInterval(fetchStats, 10000);
     return () => clearInterval(interval);
   }, [reload]);
+
+  const sortedRecords = [...(stats.records || [])].sort(
+    (a, b) => getCheckInMinutes(a.checkIn) - getCheckInMinutes(b.checkIn)
+  );
 
   return (
     <div className="p-6 space-y-6 bg-[#09090b] text-zinc-100 min-h-screen">
@@ -132,8 +155,8 @@ export default function AdminDashboard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1e1e22] text-zinc-300">
-              {stats.records?.length > 0 ? (
-                stats.records.map((row) => (
+              {sortedRecords.length > 0 ? (
+                sortedRecords.map((row) => (
                   <tr key={row._id} className="hover:bg-[#1a1a1e]/50 transition-colors">
                     <td className="p-3.5 font-mono text-zinc-400">{row.employeeId}</td>
                     <td className="p-3.5 font-medium text-white">{row.name}</td>
