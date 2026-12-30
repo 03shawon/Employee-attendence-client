@@ -63,6 +63,14 @@ export default function Sidebar() {
                   Mymensingh Business Leads
                 </a>
                 <a
+                  href="https://docs.google.com/spreadsheets/d/1Ytr5zmHbHzOlf2e60x5FAAL1n23CS0sO7fkrYWWbXxs/edit?usp=sharing"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-[#18181b] hover:text-white"
+                >
+                  Mymensingh Netrokona Business Card Leads
+                </a>
+                <a
                   href="https://docs.google.com/spreadsheets/d/1h0HBxL735NynvXpIgmtua-zoRcw4RXfG9KpbsCWF0wU/edit?gid=0#gid=0"
                   target="_blank"
                   rel="noopener noreferrer"
