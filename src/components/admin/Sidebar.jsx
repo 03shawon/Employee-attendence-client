@@ -181,6 +181,14 @@ export default function Sidebar() {
                   Lead Sheet
                 </a>
                 <a
+                  href="https://docs.google.com/spreadsheets/d/1GwXepgvj3ZtPGz_4ni-pY3NGrIb8NGu_/edit?usp=sharing&ouid=113304179626409666278&rtpof=true&sd=true"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-[#18181b] hover:text-white"
+                >
+                  Prospect Lead Sheet
+                </a>
+                <a
                   href="https://docs.google.com/spreadsheets/d/14C2OfqHQQCWk-ZvFKq2TlLIG37fPuai3CogVRlomhTc/edit?gid=1466703151#gid=1466703151"
                   target="_blank"
                   rel="noopener noreferrer"
