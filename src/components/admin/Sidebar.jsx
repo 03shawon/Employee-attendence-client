@@ -141,6 +141,13 @@ export default function Sidebar() {
                   BP Leads 29 Nov
                 </a>
                 <a
+                  href="/salon-calling-tracker.xlsx"
+                  download
+                  className="block rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-[#18181b] hover:text-white"
+                >
+                  Salon calling tracker
+                </a>
+                <a
                   href="https://docs.google.com/spreadsheets/d/1zf2Nns8y5KXX_l06gtBfnPiGgnfUL_9VctVKJZXn45s/edit?usp=sharing"
                   target="_blank"
                   rel="noopener noreferrer"
