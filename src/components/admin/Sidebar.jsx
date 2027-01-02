@@ -55,6 +55,14 @@ export default function Sidebar() {
             {isAssetShebaOpen && (
               <div className="ml-4 mt-1 space-y-1 border-l border-[#27272a] pl-3">
                 <a
+                  href="https://docs.google.com/spreadsheets/d/1eD55cHrhUmiGJDkqwhnTUyxITT6aCy5z/edit?usp=sharing&ouid=113304179626409666278&rtpof=true&sd=true"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-[#18181b] hover:text-white"
+                >
+                  DITF Leads
+                </a>
+                <a
                   href="https://docs.google.com/spreadsheets/d/1iAOArY0bVLtgzHKPM9IjXg6icle1G0zR/edit?gid=1095367247#gid=1095367247"
                   target="_blank"
                   rel="noopener noreferrer"
